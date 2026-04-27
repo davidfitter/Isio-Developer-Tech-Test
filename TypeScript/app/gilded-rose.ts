@@ -18,52 +18,64 @@ export class GildedRose {
   }
 
   updateQuality() {
-    for (let i = 0; i < this.items.length; i++) {
-      if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {
-        if (this.items[i].quality > 0) {
-          if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {
-            this.items[i].quality = this.items[i].quality - 1
+      if (this.items === undefined || this.items === null) return;
+      this.items.forEach((item) => {
+          if (item.name == 'Sulfuras, Hand of Ragnaros') {
+              // Requirements: 'Sulfuras', being a legendary item, never has to be sold or decreases in quality
+              return;
           }
-        }
-      } else {
-        if (this.items[i].quality < 50) {
-          this.items[i].quality = this.items[i].quality + 1
-          if (this.items[i].name == 'Backstage passes to a TAFKAL80ETC concert') {
-            if (this.items[i].sellIn < 11) {
-              if (this.items[i].quality < 50) {
-                this.items[i].quality = this.items[i].quality + 1
-              }
-            }
-            if (this.items[i].sellIn < 6) {
-              if (this.items[i].quality < 50) {
-                this.items[i].quality = this.items[i].quality + 1
-              }
-            }
-          }
-        }
-      }
-      if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {
-        this.items[i].sellIn = this.items[i].sellIn - 1;
-      }
-      if (this.items[i].sellIn < 0) {
-        if (this.items[i].name != 'Aged Brie') {
-          if (this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {
-            if (this.items[i].quality > 0) {
-              if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {
-                this.items[i].quality = this.items[i].quality - 1
-              }
-            }
-          } else {
-            this.items[i].quality = this.items[i].quality - this.items[i].quality
-          }
-        } else {
-          if (this.items[i].quality < 50) {
-            this.items[i].quality = this.items[i].quality + 1
-          }
-        }
-      }
-    }
+          item.sellIn -= 1;
+          if (item.quality < 40 && item.quality > 0) {
+              var newquality = item.quality;
 
-    return this.items;
+              // RQUIREMENT: Once the sell by date has passed, quality degrades twice as fast
+              // ONLY DEGRADES!
+              var decreaseMultipler = item.sellIn < 0 ? 2 : 1;
+
+              switch (item.name) {
+                  case 'Aged Brie':
+                      // REQUIREMENT: 'Aged Brie' actually increases in quality the older it gets
+                      newquality += 1;
+                      break;
+                  case 'Backstage passes to a TAFKAL80ETC concert':
+                      if (item.sellIn < 0) {
+                          // REQUIREMENTS: quality drops to 0 after the concert
+                          newquality = 0;
+                          break;
+                      }
+                      newquality +=
+                          item.sellIn < 3
+                              // REQUIREMENTS: quality increases by 4 when there are 2 days or less;
+                              ? 4
+                              : item.sellIn < 8
+                                  // REQUIREMENTS: quality increases by 3 when there are 7 days or less;
+                                  ? 3
+                                  // REQUIREMENTS: like aged brie, increases in quality as its sellIn value approaches;
+                                  : 1;
+                      break;
+                  case 'Conjured Mana Cake':
+                      // REQUIREMENTS: 'Conjured' items degrade in quality twice as fast as normal items
+                      newquality -= (decreaseMultipler * 2);
+                      break;
+                  default:
+                      newquality -= (decreaseMultipler * 1);
+                      break;
+              }
+              item.quality = newquality;
+          }
+
+
+          if (item.quality > 40) {
+              // REQUIREMENT: The quality of an item is never more than 40
+              item.quality = 40;
+          }
+
+          if (item.quality < 0) {
+              // REQUIREMENT: The quality of an item is never negative
+              item.quality = 0;
+          }
+      })
+
+      return this.items;
   }
 }
